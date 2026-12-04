@@ -30,3 +30,9 @@ public class ToDoApp {
             }
         }while (choice !=0 );
     }
+    private static void addTask(Scanner scanner) {
+        System.out.println("Enter task: ");
+        String description = scanner.nextLine();
+        tasks.add(new Task(description));
+        System.out.println("Task added");
+    }
