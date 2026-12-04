@@ -20,3 +20,13 @@ public class ToDoApp {
             System.out.println("Enter your choice: ");
             choice = scanner.nextInt();
             scanner.nextLine();
+            switch (choice) {
+                case 1-> addTask(scanner);
+                case 2-> viewTasks();
+                case 3-> markTaskDone(scanner);
+                case 4-> deleteTask(scanner);
+                case 0-> System.out.println("Goodbye!");
+                default -> System.out.println("Invalid choice");
+            }
+        }while (choice !=0 );
+    }
