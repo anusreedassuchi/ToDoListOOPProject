@@ -36,3 +36,27 @@ public class ToDoApp {
         tasks.add(new Task(description));
         System.out.println("Task added");
     }
+     private static void viewTasks() {
+        if(tasks.isEmpty()){
+            System.out.println("No tasks found");
+        }else{
+            for(int i=0; i<tasks.size(); i++){
+                System.out.println((i+1) + ". " + tasks.get(i));
+            }
+        }
+    }
+private static void markTaskDone(Scanner scanner) {
+        viewTasks();
+        if(tasks.isEmpty()) return;
+
+        System.out.println("Enter task number to mark done: ");
+        int taskNumber = scanner.nextInt();
+        scanner.nextLine();
+
+        if(taskNumber>0 && taskNumber<=tasks.size()){
+            tasks.get(taskNumber-1).isDone = true;
+            System.out.println("Task marked done successfully");
+        }else{
+            System.out.println("Invalid task number");
+        }
+    }
