@@ -73,5 +73,5 @@ private static void markTaskDone(Scanner scanner) {
             System.out.println("Invalid task number");
         }
     }
-}
+
 
