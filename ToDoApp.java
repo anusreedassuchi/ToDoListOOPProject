@@ -60,3 +60,18 @@ private static void markTaskDone(Scanner scanner) {
             System.out.println("Invalid task number");
         }
     }
+    private static void deleteTask(Scanner scanner) {
+        viewTasks();
+        if(tasks.isEmpty()) return;
+        System.out.println("Enter task number to delete: ");
+        int taskNumber = scanner.nextInt();
+        scanner.nextLine();
+        if(taskNumber>0 && taskNumber<=tasks.size()){
+            tasks.remove(taskNumber-1);
+            System.out.println("Task deleted successfully");
+        }else {
+            System.out.println("Invalid task number");
+        }
+    }
+}
+
