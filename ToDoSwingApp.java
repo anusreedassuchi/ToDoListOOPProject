@@ -98,3 +98,5 @@ public class ToDoSwingApp extends JFrame {
         priorityComboBox.setSelectedItem(Priority.MEDIUM);
         priorityComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
         priorityComboBox.setToolTipText("Select task priority");
+
+    
