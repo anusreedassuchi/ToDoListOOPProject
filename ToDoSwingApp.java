@@ -206,5 +206,204 @@ public class ToDoSwingApp extends JFrame {
 
         return bottomPanel;
     }
+private void handleAddTask() {
+        String text = taskInputField.getText();
+        Priority selectedPriority = (Priority) priorityComboBox.getSelectedItem();
 
+        try {
+            taskManager.addTask(text, selectedPriority);
+            taskInputField.setText("");
+            taskInputField.requestFocusInWindow();
+            refreshTaskList();
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    ex.getMessage(),
+                    "Invalid Task",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            taskInputField.requestFocusInWindow();
+        }
+    }
+
+    private void handleToggleDone() {
+        Task selectedTask = taskList.getSelectedValue();
+        if (selectedTask == null) {
+            showNoSelectionMessage("Please select a task to mark Done/Undone.");
+            return;
+        }
+        taskManager.toggleTask(selectedTask);
+        refreshTaskList();
+        taskList.setSelectedValue(selectedTask, true);
+    }
+
+    private void handleEditTask() {
+        Task selectedTask = taskList.getSelectedValue();
+        if (selectedTask == null) {
+            showNoSelectionMessage("Please select a task to edit.");
+            return;
+        }
+
+        JTextField editField = new JTextField(selectedTask.getDescription(), 24);
+        JComboBox<Priority> editPriorityBox = new JComboBox<>(Priority.values());
+        editPriorityBox.setSelectedItem(selectedTask.getPriority());
+
+        JPanel editPanel = new JPanel(new GridLayout(0, 1, 6, 6));
+        editPanel.add(new JLabel("Task Description:"));
+        editPanel.add(editField);
+        editPanel.add(new JLabel("Priority:"));
+        editPanel.add(editPriorityBox);
+
+        int result = JOptionPane.showConfirmDialog(
+                this,
+                editPanel,
+                "Edit Task",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                taskManager.editTask(
+                        selectedTask,
+                        editField.getText(),
+                        (Priority) editPriorityBox.getSelectedItem()
+                );
+                refreshTaskList();
+                taskList.setSelectedValue(selectedTask, true);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        ex.getMessage(),
+                        "Invalid Task",
+                        JOptionPane.WARNING_MESSAGE
+                );
+            }
+        }
+    }
+
+    private void handleDeleteTask() {
+        Task selectedTask = taskList.getSelectedValue();
+        if (selectedTask == null) {
+            showNoSelectionMessage("Please select a task to delete.");
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Delete \"" + selectedTask.getDescription() + "\"?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            taskManager.deleteTask(selectedTask);
+            refreshTaskList();
+        }
+    }
+
+    private void handleClearCompleted() {
+        if (taskManager.getCompletedCount() == 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "There are no completed tasks to clear.",
+                    "Info",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Remove all completed tasks?",
+                "Clear Completed",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            taskManager.clearCompletedTasks();
+            refreshTaskList();
+        }
+    }
+
+    private void showNoSelectionMessage(String message) {
+        JOptionPane.showMessageDialog(this, message, "No Task Selected", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void refreshTaskList() {
+        String filterMode = (String) filterComboBox.getSelectedItem();
+        String searchQuery = searchField.getText();
+        List<Task> filtered = taskManager.getFilteredTasks(filterMode, searchQuery);
+
+        listModel.clear();
+        for (Task task : filtered) {
+            listModel.addElement(task);
+        }
+
+        statusLabel.setText(String.format(
+                "Total: %d  |  Completed: %d  |  Pending: %d  |  Showing: %d   (Double-click to toggle, Del key to delete)",
+                taskManager.getTotalCount(),
+                taskManager.getCompletedCount(),
+                taskManager.getPendingCount(),
+                filtered.size()
+        ));
+    }
+
+    private static class TaskCellRenderer extends JPanel implements ListCellRenderer<Task> {
+        private final JLabel statusBadge = new JLabel();
+        private final JLabel priorityBadge = new JLabel();
+        private final JLabel descriptionLabel = new JLabel();
+        private final JLabel timeLabel = new JLabel();
+        private final Font normalFont = new Font("SansSerif", Font.PLAIN, 14);
+
+        public TaskCellRenderer() {
+            setLayout(new BorderLayout(10, 4));
+            setBorder(BorderFactory.createCompoundBorder(
+                    new MatteBorder(0, 0, 1, 0, new Color(230, 230, 230)),
+                    new EmptyBorder(8, 10, 8, 10)
+            ));
+
+            JPanel leftBadges = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+            leftBadges.setOpaque(false);
+
+            statusBadge.setFont(new Font("SansSerif", Font.BOLD, 12));
+            priorityBadge.setFont(new Font("SansSerif", Font.BOLD, 11));
+            priorityBadge.setOpaque(true);
+            priorityBadge.setBorder(new EmptyBorder(2, 6, 2, 6));
+
+            leftBadges.add(statusBadge);
+            leftBadges.add(priorityBadge);
+
+            timeLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+
+            add(leftBadges, BorderLayout.WEST);
+            add(descriptionLabel, BorderLayout.CENTER);
+            add(timeLabel, BorderLayout.EAST);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(
+                JList<? extends Task> list, Task task, int index, boolean isSelected, boolean cellHasFocus) {
+
+            statusBadge.setText(task.isDone() ? "[Done]" : "[Todo]");
+            priorityBadge.setText(task.getPriority().getLabel().toUpperCase());
+            descriptionLabel.setText((index + 1) + ". " + task.getDescription());
+            timeLabel.setText(task.getFormattedCreatedAt());
+
+            switch (task.getPriority()) {
+                case HIGH:
+                    priorityBadge.setBackground(new Color(255, 220, 220));
+                    priorityBadge.setForeground(new Color(180, 30, 30));
+                    break;
+                case MEDIUM:
+                    priorityBadge.setBackground(new Color(255, 238, 205));
+                    priorityBadge.setForeground(new Color(175, 105, 0));
+                    break;
+                case LOW:
+                    priorityBadge.setBackground(new Color(220, 238, 255));
+                    priorityBadge.setForeground(new Color(25, 95, 175));
+                    break;
+            }
        
