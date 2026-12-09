@@ -98,6 +98,114 @@ public class ToDoSwingApp extends JFrame {
         priorityComboBox.setSelectedItem(Priority.MEDIUM);
         priorityComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
         priorityComboBox.setToolTipText("Select task priority");
+        taskInputField.setToolTipText("Type a task and press Enter or click Add Task");
+        taskInputField.addActionListener(e -> handleAddTask());
+
+        priorityComboBox.setSelectedItem(Priority.MEDIUM);
+        priorityComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        priorityComboBox.setToolTipText("Select task priority");
+
+        JButton addButton = new JButton("+ Add Task");
+        addButton.setFont(new Font("SansSerif", Font.BOLD, 13));
+        addButton.addActionListener(e -> handleAddTask());
+
+        JPanel rightInputControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        rightInputControls.add(new JLabel("Priority:"));
+        rightInputControls.add(priorityComboBox);
+        rightInputControls.add(addButton);
+
+        inputPanel.add(taskInputField, BorderLayout.CENTER);
+        inputPanel.add(rightInputControls, BorderLayout.EAST);
+
+        // 3. Search & Filter Row
+        JPanel filterPanel = new JPanel(new BorderLayout(8, 0));
+        filterPanel.setBorder(new EmptyBorder(0, 0, 4, 0));
+
+        JPanel searchBoxPanel = new JPanel(new BorderLayout(6, 0));
+        searchField.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        searchField.setToolTipText("Search tasks...");
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { refreshTaskList(); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { refreshTaskList(); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { refreshTaskList(); }
+        });
+        searchBoxPanel.add(new JLabel("Search:"), BorderLayout.WEST);
+        searchBoxPanel.add(searchField, BorderLayout.CENTER);
+
+        JPanel filterControlPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        filterComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        filterComboBox.addActionListener(e -> refreshTaskList());
+        filterControlPanel.add(new JLabel("Filter:"));
+        filterControlPanel.add(filterComboBox);
+
+        filterPanel.add(searchBoxPanel, BorderLayout.CENTER);
+        filterPanel.add(filterControlPanel, BorderLayout.EAST);
+
+        topPanel.add(headerPanel);
+        topPanel.add(inputPanel);
+        topPanel.add(filterPanel);
+
+        return topPanel;
+    }
+
+    private JScrollPane createCenterPanel() {
+        taskList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        taskList.setCellRenderer(new TaskCellRenderer());
+
+        // Double-click toggles Done/Undone
+        taskList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2 && taskList.getSelectedIndex() != -1) {
+                    handleToggleDone();
+                }
+            }
+        });
+
+        // Delete key deletes selected task
+        taskList.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_DELETE && taskList.getSelectedIndex() != -1) {
+                    handleDeleteTask();
+                }
+            }
+        });
+
+        return new JScrollPane(taskList);
+    }
+
+    private JPanel createBottomPanel() {
+        JPanel bottomPanel = new JPanel(new BorderLayout(8, 10));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JButton toggleButton = new JButton("Mark Done / Undone");
+        JButton editButton = new JButton("Edit Task");
+        JButton deleteButton = new JButton("Delete Task");
+        JButton clearDoneButton = new JButton("Clear Completed");
+
+        toggleButton.addActionListener(e -> handleToggleDone());
+        editButton.addActionListener(e -> handleEditTask());
+        deleteButton.addActionListener(e -> handleDeleteTask());
+        clearDoneButton.addActionListener(e -> handleClearCompleted());
+
+        buttonPanel.add(toggleButton);
+        buttonPanel.add(editButton);
+        buttonPanel.add(deleteButton);
+        buttonPanel.add(clearDoneButton);
+
+        statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        statusLabel.setForeground(Color.DARK_GRAY);
+
+        bottomPanel.add(buttonPanel, BorderLayout.NORTH);
+        bottomPanel.add(statusLabel, BorderLayout.SOUTH);
+
+        return bottomPanel;
+    }
+
 
 
 
