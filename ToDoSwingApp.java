@@ -552,5 +552,137 @@ class TaskStorage {
             System.err.println("Failed to save tasks: " + e.getMessage());
         }
     }
-            
+    public List<Task> loadTasks() {
+        List<Task> loadedTasks = new ArrayList<>();
+        if (!Files.exists(filePath)) {
+            return loadedTasks;
+        }
+
+        try (BufferedReader reader = Files.newBufferedReader(filePath, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                Task task = parseLine(line);
+                if (task != null) {
+                    loadedTasks.add(task);
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Failed to load tasks: " + e.getMessage());
+        }
+        return loadedTasks;
+    }
+
+    private Task parseLine(String line) {
+        try {
+            String[] parts = line.split("\\|", 4);
+            if (parts.length < 4) {
+                return null;
+            }
+            boolean isDone = "1".equals(parts[0]);
+            Priority priority = Priority.valueOf(parts[1]);
+            LocalDateTime createdAt = LocalDateTime.parse(parts[2]);
+            String description = parts[3];
+
+            return new Task(description, priority, isDone, createdAt);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
+class TaskManager {
+    private final List<Task> tasks;
+    private final TaskStorage storage;
+
+    public TaskManager() {
+        this.storage = new TaskStorage("todo_tasks.txt");
+        this.tasks = new ArrayList<>(storage.loadTasks());
+    }
+
+    public void addTask(String description, Priority priority) {
+        Task newTask = new Task(description, priority);
+        tasks.add(newTask);
+        save();
+    }
+
+    public void editTask(Task task, String newDescription, Priority newPriority) {
+        if (task == null) return;
+        task.setDescription(newDescription);
+        task.setPriority(newPriority);
+        save();
+    }
+
+    public void toggleTask(Task task) {
+        if (task == null) return;
+        task.toggleDone();
+        save();
+    }
+
+    public boolean deleteTask(Task task) {
+        if (task == null) return false;
+        boolean removed = tasks.remove(task);
+        if (removed) {
+            save();
+        }
+        return removed;
+    }
+
+    public int clearCompletedTasks() {
+        int before = tasks.size();
+        tasks.removeIf(Task::isDone);
+        int removedCount = before - tasks.size();
+        if (removedCount > 0) {
+            save();
+        }
+        return removedCount;
+    }
+
+    public List<Task> getFilteredTasks(String filterMode, String searchQuery) {
+        String query = (searchQuery == null) ? "" : searchQuery.trim().toLowerCase();
+        List<Task> result = new ArrayList<>();
+
+        for (Task task : tasks) {
+            boolean matchesFilter;
+            if ("Pending".equals(filterMode)) {
+                matchesFilter = !task.isDone();
+            } else if ("Completed".equals(filterMode)) {
+                matchesFilter = task.isDone();
+            } else {
+                matchesFilter = true;
+            }
+
+            boolean matchesSearch = query.isEmpty()
+                    || task.getDescription().toLowerCase().contains(query);
+
+            if (matchesFilter && matchesSearch) {
+                result.add(task);
+            }
+        }
+        return Collections.unmodifiableList(result);
+    }
+
+    public int getTotalCount() {
+        return tasks.size();
+    }
+
+    public int getCompletedCount() {
+        int count = 0;
+        for (Task task : tasks) {
+            if (task.isDone()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public int getPendingCount() {
+        return getTotalCount() - getCompletedCount();
+    }
+
+    private void save() {
+        storage.saveTasks(tasks);
+    }
+}         
             
