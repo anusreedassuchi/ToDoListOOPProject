@@ -27,10 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Complete Single-File Java Swing To-Do List Application (Full OOP).
- * File Name MUST be: ToDoSwingApp.java
- */
 public class ToDoSwingApp extends JFrame {
     private final TaskManager taskManager;
     private final DefaultListModel<Task> listModel;
@@ -92,9 +88,13 @@ public class ToDoSwingApp extends JFrame {
 
         headerPanel.add(titleLabel, BorderLayout.WEST);
         headerPanel.add(dateLabel, BorderLayout.EAST);
-
-        // 2. Task Input Row (Text Field + Priority + Add Button)
         JPanel inputPanel = new JPanel(new BorderLayout(8, 0));
         inputPanel.setBorder(new EmptyBorder(10, 0, 8, 0));
 
         taskInputField.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        taskInputField.setToolTipText("Type a task and press Enter or click Add Task");
+        taskInputField.addActionListener(e -> handleAddTask());
+
+        priorityComboBox.setSelectedItem(Priority.MEDIUM);
+        priorityComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        priorityComboBox.setToolTipText("Select task priority");
