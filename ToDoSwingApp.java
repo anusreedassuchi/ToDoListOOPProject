@@ -406,4 +406,151 @@ private void handleAddTask() {
                     priorityBadge.setForeground(new Color(25, 95, 175));
                     break;
             }
-       
+            if (task.isDone()) {
+                Map<TextAttribute, Object> attrs = new HashMap<>(normalFont.getAttributes());
+                attrs.put(TextAttribute.STRIKETHROUGH, TextAttribute.STRIKETHROUGH_ON);
+                descriptionLabel.setFont(normalFont.deriveFont(attrs));
+            } else {
+                descriptionLabel.setFont(normalFont);
+            }
+
+            if (isSelected) {
+                setBackground(list.getSelectionBackground());
+                descriptionLabel.setForeground(list.getSelectionForeground());
+                statusBadge.setForeground(list.getSelectionForeground());
+                timeLabel.setForeground(list.getSelectionForeground());
+            } else {
+                setBackground(list.getBackground());
+                if (task.isDone()) {
+                    descriptionLabel.setForeground(Color.GRAY);
+                    statusBadge.setForeground(new Color(40, 140, 60));
+                } else {
+                    descriptionLabel.setForeground(new Color(30, 30, 30));
+                    statusBadge.setForeground(new Color(90, 90, 90));
+                }
+                timeLabel.setForeground(Color.GRAY);
+            }
+
+            return this;
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+        }
+
+        SwingUtilities.invokeLater(() -> new ToDoSwingApp().setVisible(true));
+    }
+}
+
+enum Priority {
+    HIGH("High"),
+    MEDIUM("Medium"),
+    LOW("Low");
+
+    private final String label;
+
+    Priority(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+
+    @Override
+    public String toString() {
+        return label;
+    }
+}
+
+class Task {
+    private static final DateTimeFormatter DISPLAY_FORMAT =
+            DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+
+    private String description;
+    private Priority priority;
+    private boolean isDone;
+    private final LocalDateTime createdAt;
+
+    public Task(String description, Priority priority) {
+        this(description, priority, false, LocalDateTime.now());
+    }
+
+    public Task(String description, Priority priority, boolean isDone, LocalDateTime createdAt) {
+        setDescription(description);
+        setPriority(priority);
+        this.isDone = isDone;
+        this.createdAt = (createdAt != null) ? createdAt : LocalDateTime.now();
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        if (description == null || description.trim().isEmpty()) {
+            throw new IllegalArgumentException("Task description cannot be empty.");
+        }
+        this.description = description.replaceAll("[\\r\\n]+", " ").trim();
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(Priority priority) {
+        this.priority = (priority != null) ? priority : Priority.MEDIUM;
+    }
+
+    public boolean isDone() {
+        return isDone;
+    }
+
+    public void toggleDone() {
+        this.isDone = !this.isDone;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getFormattedCreatedAt() {
+        return createdAt.format(DISPLAY_FORMAT);
+    }
+
+    @Override
+    public String toString() {
+        String status = isDone ? "[Done]" : "[Undone]";
+        return status + " [" + priority.getLabel().toUpperCase() + "] " + description;
+    }
+}
+
+class TaskStorage {
+    private final Path filePath;
+
+    public TaskStorage(String fileName) {
+        this.filePath = Paths.get(fileName);
+    }
+
+    public void saveTasks(List<Task> tasks) {
+        try (BufferedWriter writer = Files.newBufferedWriter(filePath, StandardCharsets.UTF_8)) {
+            for (Task task : tasks) {
+                String doneFlag = task.isDone() ? "1" : "0";
+                String line = String.join("|",
+                        doneFlag,
+                        task.getPriority().name(),
+                        task.getCreatedAt().toString(),
+                        task.getDescription()
+                );
+                writer.write(line);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            System.err.println("Failed to save tasks: " + e.getMessage());
+        }
+    }
+            
+            
